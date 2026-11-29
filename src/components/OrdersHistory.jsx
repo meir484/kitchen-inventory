@@ -49,7 +49,7 @@ function FrequencyTable({ stats, supplier, query }) {
   );
 }
 
-export default function OrdersHistory({ orders, onDeleteOrder, onReceive }) {
+export default function OrdersHistory({ orders, onDeleteOrder, onDeleteGroup, onReceive }) {
   const [supplier, setSupplier] = useState('all');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState([]);
@@ -135,6 +135,10 @@ export default function OrdersHistory({ orders, onDeleteOrder, onReceive }) {
                   {g.rows.every((r) => r.received)
                     ? <span className="badge bg-success-soft text-success-text">נקלט למלאי</span>
                     : <button onClick={() => onReceive(g)} className="btn-secondary mb-2 sm:mb-0"><PackageCheck size={16} aria-hidden="true" /> קלוט למלאי</button>}
+                  <button onClick={() => onDeleteGroup(g)} aria-label={`מחק את ההזמנה כולה (${g.supplier}, ${formatDate(g.date)})`}
+                    className="mb-2 inline-flex h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-danger-text hover:bg-danger-soft sm:mb-0">
+                    <Trash2 size={16} aria-hidden="true" /> מחק הזמנה
+                  </button>
                 </div>
                 {isOpen && (
                   <table className="w-full border-t border-line text-sm">
@@ -149,7 +153,8 @@ export default function OrdersHistory({ orders, onDeleteOrder, onReceive }) {
                           <td className="p-2 text-center">{r.price ? money(r.price) : '—'}</td>
                           <td className="p-2 text-center font-medium">{money(r.total)}</td>
                           <td className="p-2 text-center">
-                            <button onClick={() => onDeleteOrder(r.id)} aria-label="מחק שורה" className="icon-btn mx-auto h-11 w-11 text-ink-3 hover:text-danger-text"><Trash2 size={14} /></button>
+                            <button onClick={() => onDeleteOrder(r.id)} aria-label={`מחק שורה: ${r.name}`}
+                              className="mx-auto inline-flex h-11 items-center gap-1 rounded-lg px-2 text-xs font-medium text-danger-text hover:bg-danger-soft"><Trash2 size={14} aria-hidden="true" /> מחק</button>
                           </td>
                         </tr>
                       ))}

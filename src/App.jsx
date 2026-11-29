@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { catLabel, categoriesOf } from './data.js';
 import {
-  daysUntil, downloadBlob, EXPIRY_SOON_DAYS, load, money, needsOrder, normName, normalizeState, orderStats, qtyOf, save, STATUS, stockStatus, stockValue, todayIso,
+  daysUntil, downloadBlob, EXPIRY_SOON_DAYS, formatDate, load, money, needsOrder, normName, normalizeState, orderStats, qtyOf, save, STATUS, stockStatus, stockValue, todayIso,
   aliasHit, matchesQuery,
 } from './lib.js';
 import {
@@ -324,10 +324,16 @@ export default function App() {
     setReceiving(null);
   });
   const deleteOrderRow = guard((id) => {
-    if (window.confirm('למחוק את שורת ההזמנה?')) {
+    if (window.confirm('למחוק את שורת ההזמנה? המלאי לא ישתנה.')) {
       setOrders((p) => p.filter((o) => o.id !== id));
       setRemovedOrders((p) => [...p, id]);
     }
+  });
+  const deleteOrderGroup = guard((g) => {
+    if (!window.confirm(`למחוק את כל ההזמנה (${g.rows.length} שורות, ${g.supplier}, ${formatDate(g.date)})? המלאי לא ישתנה.`)) return;
+    const ids = g.rows.map((r) => r.id);
+    setOrders((p) => p.filter((o) => !ids.includes(o.id)));
+    setRemovedOrders((p) => [...p, ...ids]);
   });
   const clearExamples = guard(() => setItems((p) => p.filter((i) => !i.example)));
   const exportExcel = async () => {
@@ -632,7 +638,7 @@ export default function App() {
         </section>
       )}
 
-      {tab === 'history' && <OrdersHistory orders={orders} onDeleteOrder={deleteOrderRow} onReceive={guard((g) => setReceiving(g))} />}
+      {tab === 'history' && <OrdersHistory orders={orders} onDeleteOrder={deleteOrderRow} onDeleteGroup={deleteOrderGroup} onReceive={guard((g) => setReceiving(g))} />}
 
       {showSync && (
         <SyncModal code={code} status={syncStatus} accountUser={accountUser} onMoveToAccount={moveToAccount} accountsEnabled={ACCOUNTS_ENABLED}
