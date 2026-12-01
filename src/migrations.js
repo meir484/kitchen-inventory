@@ -167,7 +167,25 @@ function splitCoarseSalt(state) {
   return { ...state, items };
 }
 
-const FIXES = [{ id: 'fix-split-coarse-salt', run: splitCoarseSalt }];
+// "Chocolate powder" and "Chocolatino" are the same product: merge them into the item invoices are matched against.
+function mergeChocolatePowder(state) {
+  const keep = state.items.find((i) => normName(i.name).includes('שוקוצינו'));
+  const drop = state.items.find((i) => i !== keep && normName(i.name).includes('אבקת שוקו'));
+  if (!keep || !drop) return state;
+  const sum = (a, b) => (a == null && b == null ? null : round2((a ?? 0) + (b ?? 0)));
+  const merged = {
+    ...keep,
+    quantity: sum(keep.quantity, drop.quantity),
+    lowThreshold: Math.max(keep.lowThreshold || 0, drop.lowThreshold || 0),
+    max: Math.max(keep.max || 1, drop.max || 1, sum(keep.quantity, drop.quantity) ?? 0),
+    aliases: [...new Set([...(keep.aliases || []), drop.name, ...(drop.aliases || [])])],
+    supplier: keep.supplier || drop.supplier,
+    price: keep.price ?? drop.price,
+  };
+  return { ...state, items: state.items.filter((i) => i !== drop).map((i) => (i === keep ? merged : i)) };
+}
+
+const FIXES = [{ id: 'fix-split-coarse-salt', run: splitCoarseSalt }, { id: 'fix-merge-chocolate-powder', run: mergeChocolatePowder }];
 
 // state: { items, orders, applied } -> the same shape. Only inventories that descend from the original kitchen are touched.
 export function runMigrations(state) {
