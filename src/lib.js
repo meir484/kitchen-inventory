@@ -189,3 +189,24 @@ export const aliasHit = (item, query) => {
   if (!q || normName(item.name).includes(q)) return null;
   return (item.aliases || []).find((a) => normName(a).includes(q)) || null;
 };
+
+// Folds `drop` into `keep`: quantities add up, the stricter thresholds win, and the dropped name stays searchable as an alias.
+export const mergeItems = (keep, drop) => {
+  const r2 = (n) => Math.round(n * 100) / 100;
+  const quantity = keep.quantity == null && drop.quantity == null ? null : r2((keep.quantity ?? 0) + (drop.quantity ?? 0));
+  const offers = [...offersOf(keep), ...offersOf(drop).filter((o) => !offersOf(keep).some((k) => k.supplier === o.supplier && (k.price ?? null) === (o.price ?? null)))];
+  const newer = (drop.lastOrderDate || '') > (keep.lastOrderDate || '');
+  return {
+    ...keep,
+    quantity,
+    lowThreshold: Math.max(keep.lowThreshold || 0, drop.lowThreshold || 0),
+    max: Math.max(keep.max || 1, drop.max || 1, quantity ?? 0),
+    aliases: [...new Set([...(keep.aliases || []), drop.name, ...(drop.aliases || [])])].filter((a) => normName(a) !== normName(keep.name)),
+    supplier: keep.supplier || drop.supplier || '',
+    price: keep.price ?? drop.price ?? null,
+    offers: offers.length > 1 ? offers : keep.offers,
+    muted: keep.muted && drop.muted ? true : undefined,
+    expiry: keep.expiry || drop.expiry || '',
+    ...(newer ? { lastOrderQty: drop.lastOrderQty, lastOrderDate: drop.lastOrderDate } : {}),
+  };
+};

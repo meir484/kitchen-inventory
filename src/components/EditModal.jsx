@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Bell, BellOff, Plus, Trash2, X } from 'lucide-react';
+import { Bell, BellOff, GitMerge, Plus, Trash2, X } from 'lucide-react';
 import { UNITS, categoryIdFromLabel, catLabel } from '../data.js';
 import { offersOf } from '../lib.js';
 
-export default function EditModal({ item, categories, suppliers, onClose, onSave, onDelete }) {
+export default function EditModal({ item, categories, suppliers, onClose, onSave, onDelete, others = [], onMerge }) {
+  const [merging, setMerging] = useState(false);
+  const [mergeId, setMergeId] = useState('');
   const [f, setF] = useState({
     name: item.name,
     quantity: item.quantity ?? '',
@@ -132,6 +134,26 @@ export default function EditModal({ item, categories, suppliers, onClose, onSave
           </button>
           <button type="button" onClick={onClose} className="btn-secondary">ביטול</button>
         </div>
+        {onMerge && (
+          <div className="mt-4 rounded-control border border-line bg-subtle p-3">
+            {!merging ? (
+              <button type="button" onClick={() => setMerging(true)} className="btn px-3 text-sm"><GitMerge size={16} /> מזג עם פריט אחר</button>
+            ) : (
+              <div>
+                <label className={label} htmlFor="merge-with">בחר פריט שיתמזג לתוך "{item.name}"</label>
+                <select id="merge-with" className={input} value={mergeId} onChange={(e) => setMergeId(e.target.value)}>
+                  <option value="">— בחר פריט —</option>
+                  {[...others].sort((a, b) => a.name.localeCompare(b.name, 'he')).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+                <p className="t-micro mt-2">הפריט שנבחר יימחק והכמות שלו תתווסף לכאן. השם שלו יישאר כשם חלופי לחיפוש.</p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" disabled={!mergeId} onClick={() => onMerge(item.id, mergeId)} className="btn-primary">מזג</button>
+                  <button type="button" onClick={() => { setMerging(false); setMergeId(''); }} className="btn-secondary">ביטול</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <button type="button" onClick={() => onDelete(item.id)} className="btn mt-3 px-3 text-sm text-danger-text hover:bg-danger-soft">
           <Trash2 size={14} /> מחק את הפריט
         </button>

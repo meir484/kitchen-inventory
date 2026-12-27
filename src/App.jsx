@@ -6,7 +6,7 @@ import {
 import { catLabel, categoriesOf } from './data.js';
 import {
   daysUntil, downloadBlob, EXPIRY_SOON_DAYS, formatDate, load, money, needsOrder, normName, normalizeState, orderStats, qtyOf, save, STATUS, stockStatus, stockValue, todayIso,
-  aliasHit, matchesQuery,
+  aliasHit, matchesQuery, mergeItems,
 } from './lib.js';
 import {
   fetchDoc, isValidCode, loginAccount, lockEditing, newKitchenCode, registerAccount, resetPassword, saveDoc, watchAuth, watchDoc, withTimeout,
@@ -273,6 +273,15 @@ export default function App() {
   const remove = guard((id) => {
     const it = items.find((i) => i.id === id);
     if (it && window.confirm(`למחוק את "${it.name}"?`)) setItems((p) => p.filter((i) => i.id !== id));
+  });
+  const mergeItem = guard((keepId, dropId) => {
+    const keep = items.find((i) => i.id === keepId);
+    const drop = items.find((i) => i.id === dropId);
+    if (!keep || !drop) return;
+    if (!window.confirm(`למזג את "${drop.name}" לתוך "${keep.name}"?\nהכמויות יצטרפו, ו"${drop.name}" יימחק כפריט נפרד (השם יישאר כשם חלופי לחיפוש). היסטוריית ההזמנות לא תשתנה.`)) return;
+    setItems((p) => p.filter((i) => i.id !== dropId).map((i) => (i.id === keepId ? mergeItems(keep, drop) : i)));
+    setChecked((p) => p.filter((x) => x !== dropId));
+    setEditingId(null);
   });
   const add = (data) => {
     setItems((p) => [...p, { ...data, id: `n-${Date.now()}` }]);
@@ -655,6 +664,8 @@ export default function App() {
           onClose={() => setEditingId(null)}
           onSave={updateItem}
           onDelete={(id) => { setEditingId(null); remove(id); }}
+          others={items.filter((i) => i.id !== editingId)}
+          onMerge={mergeItem}
         />
       )}
       {receiving && <ReceiveModal group={receiving} items={items} onClose={() => setReceiving(null)} onApply={receiveOrder} />}
